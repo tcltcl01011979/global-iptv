@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {"name": "iptv-org", "type": "git", "url": "https://github.com/iptv-org/iptv.git", "glob": "streams/*.m3u", "enabled": true},
+    {"name": "Free-TV", "type": "m3u", "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8", "enabled": true},
+    {"name": "manual", "type": "file", "url": "config/manual.m3u", "enabled": true}
+  ],
+  "database": "https://github.com/iptv-org/database.git",
+  "epg_urls": []
+}

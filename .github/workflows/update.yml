@@ -1,0 +1,67 @@
+name: Update playlists
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Тесты
+        run: python -m unittest discover -s tests -v
+      - name: Восстановить статистику
+        run: |
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch -q --depth 1 origin state
+            mkdir -p state
+            git show FETCH_HEAD:state.json.gz > state/state.json.gz
+          fi
+      - name: Поиск и проверка каналов
+        run: python -m scanner.build
+      - name: Сохранить статистику (ветка state, без истории)
+        run: |
+          dir=$(mktemp -d)
+          cp state/state.json.gz "$dir/"
+          cd "$dir"
+          git init -q -b state
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add state.json.gz
+          git commit -qm state
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Не дать GitHub отключить расписание
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable update.yml --repo "${{ github.repository }}"
+      - name: Проверить опубликованные ссылки
+        env:
+          URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          for f in playlist.m3u Uzbekistan.m3u status.json; do
+            curl -fsS --retry 10 --retry-delay 15 --retry-all-errors -o /tmp/f "${URL%/}/$f"
+          done
+          curl -fsS "${URL%/}/playlist.m3u" | head -n 1 | grep -q '^#EXTM3U'

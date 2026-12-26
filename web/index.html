@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global IPTV Scanner</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:720px;padding:16px;background:#111;color:#eee}
+a{color:#8cf;word-break:break-all}td{padding:4px 12px 4px 0;border-bottom:1px solid #333}
+</style></head><body>
+<h1>Global IPTV Scanner</h1>
+<table id="stats"></table><h2>Плейлисты</h2><table id="lists"></table>
+<h2>История изменений</h2><table id="hist"></table>
+<script>
+function row(t, cells){const tr=t.insertRow();cells.forEach(c=>{const td=tr.insertCell();
+ if(c instanceof Node)td.append(c);else td.textContent=c})}
+fetch('status.json',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+ [['Всего каналов','channels'],['Всего записей','entries'],['Работает (ссылок)','working'],
+  ['Ограничены по стране','geo_restricted'],['Временно недоступны','failing'],['Скрыты после 3 ошибок','hidden'],
+  ['Не проверены','unchecked'],['Стран','countries'],['Источников','sources'],
+  ['Альтернативных потоков','alternative_streams'],['Обновлено (UTC)','updated']]
+  .forEach(([n,k])=>row(stats,[n,s[k]]));
+ Object.entries(s.playlists).forEach(([n,c])=>{const a=document.createElement('a');
+  a.href=n;a.textContent=new URL(n,location.href).href;row(lists,[a,c])});
+ s.history.slice(0,30).forEach(h=>row(hist,[h.time,`+${h.new_urls} −${h.gone_from_sources} восст. ${h.restored} скрыто ${h.hidden}`]));
+}).catch(()=>row(stats,['Статистика пока недоступна','']));
+</script></body></html>
